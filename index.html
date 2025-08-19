@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grover's Algorithm: Quantum Search</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: white;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.8rem;
+            background: linear-gradient(45deg, #4CAF50, #8BC34A, #CDDC39);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: glow 2s ease-in-out infinite alternate;
+            margin-bottom: 10px;
+        }
+
+        @keyframes glow {
+            from { filter: drop-shadow(0 0 20px rgba(76, 175, 80, 0.5)); }
+            to { filter: drop-shadow(0 0 30px rgba(139, 195, 74, 0.8)); }
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #a0ffa0;
+            margin-bottom: 30px;
+        }
+
+        .size-selector {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            max-width: 1000px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .size-btn {
+            padding: 10px 15px;
+            border: 2px solid #4CAF50;
+            background: rgba(76, 175, 80, 0.1);
+            color: #4CAF50;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+            font-weight: bold;
+            min-width: 120px;
+            text-align: center;
+        }
+
+        .size-btn:hover, .size-btn.active {
+            background: #4CAF50;
+            color: #1a1a2e;
+            transform: scale(1.05);
+        }
+
+        .search-area {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .array-display {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .array-item {
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .array-item.target {
+            background: rgba(76, 175, 80, 0.3);
+            border-color: #4CAF50;
+        }
+
+        .array-item.current {
+            background: rgba(255, 193, 7, 0.3);
+            border-color: #FFC107;
+        }
+
+        .array-item.checked {
+            background: rgba(244, 67, 54, 0.3);
+            border-color: #F44336;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-classical {
+            background: #FF5722;
+            color: white;
+        }
+
+        .btn-quantum {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-race {
+            background: linear-gradient(45deg, #FF5722, #4CAF50);
+            color: white;
+            animation: raceGlow 2s infinite alternate;
+        }
+
+        @keyframes raceGlow {
+            from { box-shadow: 0 0 10px rgba(255, 87, 34, 0.5); }
+            to { box-shadow: 0 0 20px rgba(76, 175, 80, 0.5); }
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+        }
+
+        .stats-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #ccc;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .quantum-circuit {
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+        }
+
+        .quantum-gate {
+            display: inline-block;
+            padding: 8px 15px;
+            margin: 5px;
+            background: linear-gradient(45deg, #4CAF50, #8BC34A);
+            border-radius: 8px;
+            font-weight: bold;
+            animation: pulseGate 2s infinite;
+        }
+
+        @keyframes pulseGate {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .comparison-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .computing-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .classical-title { color: #FF5722; }
+        .quantum-title { color: #4CAF50; }
+
+        @media (max-width: 1024px) {
+            .comparison-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Grover's Algorithm: Quantum Search</h1>
+            <p class="subtitle">Experience the quantum speedup in searching unsorted data</p>
+        </div>
+
+        <div class="size-selector">
+            <div class="size-btn active" onclick="selectSize(4)">4 Items</div>
+            <div class="size-btn" onclick="selectSize(8)">8 Items</div>
+            <div class="size-btn" onclick="selectSize(16)">16 Items</div>
+            <div class="size-btn" onclick="selectSize(32)">32 Items</div>
+            <div class="size-btn" onclick="selectSize(64)">64 Items</div>
+            <div class="size-btn" onclick="selectSize(128)">128 Items</div>
+            <div class="size-btn" onclick="selectSize(256)">256 Items</div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-classical" onclick="runClassical()">Run Classical</button>
+            <button class="btn btn-quantum" onclick="runQuantum()">Run Quantum</button>
+            <button class="btn btn-race" onclick="raceAlgorithms()">🏁 Race Them!</button>
+        </div>
+
+        <div class="comparison-container">
+            <!-- Classical Search Section -->
+            <div class="computing-section">
+                <h2 class="section-title classical-title">Classical Search</h2>
+                <div class="stats-panel">
+                    <div class="stat-box">
+                        <div class="stat-label">Items Checked</div>
+                        <div class="stat-value" id="classical-checks">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Time (ms)</div>
+                        <div class="stat-value" id="classical-time">0</div>
+                    </div>
+                </div>
+                <div id="classical-array" class="array-display"></div>
+                <div id="classical-status" class="search-area"></div>
+            </div>
+
+            <!-- Quantum Search Section -->
+            <div class="computing-section">
+                <h2 class="section-title quantum-title">Quantum Search</h2>
+                <div class="stats-panel">
+                    <div class="stat-box">
+                        <div class="stat-label">Iterations</div>
+                        <div class="stat-value" id="quantum-iterations">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Time (ms)</div>
+                        <div class="stat-value" id="quantum-time">0</div>
+                    </div>
+                </div>
+                <div id="quantum-array" class="array-display"></div>
+                <div id="quantum-circuit" class="quantum-circuit"></div>
+                <div id="quantum-status" class="search-area"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentSize = 4;
+        let isRunning = false;
+        let targetNumber;
+        let dataArray = [];
+
+        function initializeArray(size) {
+            dataArray = Array.from({length: size}, (_, i) => i + 1);
+            targetNumber = dataArray[Math.floor(Math.random() * size)];
+            
+            // Update displays
+            updateArrayDisplay('classical-array', dataArray, -1, []);
+            updateArrayDisplay('quantum-array', dataArray, -1, []);
+            document.getElementById('classical-status').textContent = `Searching for: ${targetNumber}`;
+            document.getElementById('quantum-status').textContent = `Target state: |${targetNumber}⟩`;
+        }
+
+        function updateArrayDisplay(elementId, array, current, checked) {
+            const display = document.getElementById(elementId);
+            display.innerHTML = '';
+            
+            array.forEach((num, index) => {
+                const item = document.createElement('div');
+                item.className = 'array-item';
+                if (num === targetNumber) item.classList.add('target');
+                if (index === current) item.classList.add('current');
+                if (checked.includes(index)) item.classList.add('checked');
+                item.textContent = num;
+                display.appendChild(item);
+            });
+        }
+
+        function selectSize(size) {
+            if (isRunning) return;
+            currentSize = size;
+            
+            // Update UI
+            document.querySelectorAll('.size-btn').forEach(btn => {
+                if (btn.textContent.includes(size.toString())) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+
+            // Reset stats
+            document.getElementById('classical-checks').textContent = '0';
+            document.getElementById('classical-time').textContent = '0';
+            document.getElementById('quantum-iterations').textContent = '0';
+            document.getElementById('quantum-time').textContent = '0';
+            
+            initializeArray(size);
+        }
+
+        async function runClassical() {
+            if (isRunning) return;
+            isRunning = true;
+            
+            const startTime = Date.now();
+            const checkedIndices = [];
+            
+            for (let i = 0; i < dataArray.length; i++) {
+                // Update UI
+                document.getElementById('classical-checks').textContent = i + 1;
+                document.getElementById('classical-time').textContent = Date.now() - startTime;
+                updateArrayDisplay('classical-array', dataArray, i, checkedIndices);
+                
+                // Simulate processing time
+                await new Promise(resolve => setTimeout(resolve, 100));
+                checkedIndices.push(i);
+                
+                if (dataArray[i] === targetNumber) {
+                    document.getElementById('classical-status').textContent = 
+                        `Found ${targetNumber} after checking ${i + 1} items!`;
+                    break;
+                }
+            }
+            
+            isRunning = false;
+        }
+
+        async function runQuantum() {
+            if (isRunning) return;
+            isRunning = true;
+            
+            const startTime = Date.now();
+            const iterations = Math.floor(Math.PI * Math.sqrt(currentSize) / 4);
+            const quantumCircuit = document.getElementById('quantum-circuit');
+            
+            // Initialize superposition
+            quantumCircuit.innerHTML = '<div class="quantum-gate">H⊗n</div>';
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            for (let i = 0; i < iterations; i++) {
+                document.getElementById('quantum-iterations').textContent = i + 1;
+                document.getElementById('quantum-time').textContent = Date.now() - startTime;
+                
+                // Oracle
+                quantumCircuit.innerHTML += '<div class="quantum-gate">Oracle</div>';
+                await new Promise(resolve => setTimeout(resolve, 300));
+                
+                // Diffusion
+                quantumCircuit.innerHTML += '<div class="quantum-gate">Diffusion</div>';
+                await new Promise(resolve => setTimeout(resolve, 300));
+                
+                // Update probability distribution visualization
+                const checkedStates = Array.from({length: currentSize}, 
+                    (_, j) => Math.random() < (j === dataArray.indexOf(targetNumber) ? 0.8 : 0.2));
+                updateArrayDisplay('quantum-array', dataArray, -1, 
+                    checkedStates.map((checked, index) => checked ? index : -1).filter(i => i !== -1));
+            }
+            
+            // Measurement
+            quantumCircuit.innerHTML += '<div class="quantum-gate">Measure</div>';
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            document.getElementById('quantum-status').textContent = 
+                `Found ${targetNumber} in ${iterations} iterations! (√N amplification steps)`;
+            
+            // Highlight only the target
+            updateArrayDisplay('quantum-array', dataArray, -1, 
+                [dataArray.indexOf(targetNumber)]);
+            
+            isRunning = false;
+        }
+
+        async function raceAlgorithms() {
+            if (isRunning) return;
+            isRunning = true;
+
+            // Reset displays
+            document.getElementById('classical-checks').textContent = '0';
+            document.getElementById('classical-time').textContent = '0';
+            document.getElementById('quantum-iterations').textContent = '0';
+            document.getElementById('quantum-time').textContent = '0';
+            document.getElementById('classical-status').textContent = `Racing to find: ${targetNumber}`;
+            document.getElementById('quantum-status').textContent = `Racing to find state: |${targetNumber}⟩`;
+            document.getElementById('quantum-circuit').innerHTML = '';
+
+            // Start both algorithms simultaneously
+            const classicalPromise = (async () => {
+                const startTime = Date.now();
+                const checkedIndices = [];
+                
+                for (let i = 0; i < dataArray.length; i++) {
+                    document.getElementById('classical-checks').textContent = i + 1;
+                    document.getElementById('classical-time').textContent = Date.now() - startTime;
+                    updateArrayDisplay('classical-array', dataArray, i, checkedIndices);
+                    
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                    checkedIndices.push(i);
+                    
+                    if (dataArray[i] === targetNumber) {
+                        document.getElementById('classical-status').textContent = 
+                            `🏁 Found ${targetNumber} after checking ${i + 1} items!`;
+                        break;
+                    }
+                }
+            })();
+
+            const quantumPromise = (async () => {
+                const startTime = Date.now();
+                const iterations = Math.floor(Math.PI * Math.sqrt(currentSize) / 4);
+                const quantumCircuit = document.getElementById('quantum-circuit');
+                
+                // Initialize superposition
+                quantumCircuit.innerHTML = '<div class="quantum-gate">H⊗n</div>';
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                for (let i = 0; i < iterations; i++) {
+                    document.getElementById('quantum-iterations').textContent = i + 1;
+                    document.getElementById('quantum-time').textContent = Date.now() - startTime;
+                    
+                    quantumCircuit.innerHTML += '<div class="quantum-gate">Oracle</div>';
+                    await new Promise(resolve => setTimeout(resolve, 300));
+                    
+                    quantumCircuit.innerHTML += '<div class="quantum-gate">Diffusion</div>';
+                    await new Promise(resolve => setTimeout(resolve, 300));
+                    
+                    const checkedStates = Array.from({length: currentSize}, 
+                        (_, j) => Math.random() < (j === dataArray.indexOf(targetNumber) ? 0.8 : 0.2));
+                    updateArrayDisplay('quantum-array', dataArray, -1, 
+                        checkedStates.map((checked, index) => checked ? index : -1).filter(i => i !== -1));
+                }
+                
+                quantumCircuit.innerHTML += '<div class="quantum-gate">Measure</div>';
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                document.getElementById('quantum-status').textContent = 
+                    `🏁 Found ${targetNumber} in ${iterations} iterations!`;
+                updateArrayDisplay('quantum-array', dataArray, -1, [dataArray.indexOf(targetNumber)]);
+            })();
+
+            // Wait for both to complete
+            await Promise.all([classicalPromise, quantumPromise]);
+            isRunning = false;
+        }
+
+        // Initialize with default size
+        selectSize(4);
+    </script>
+</body>
+</html>
